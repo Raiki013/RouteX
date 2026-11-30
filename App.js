@@ -24,7 +24,11 @@ import {
 } from "@react-navigation/native";
 
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
+
 import { SafeAreaProvider } from "react-native-safe-area-context";
+
+// GESTURE HANDLER
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 // SUPABASE
 import { supabase } from "./config/supabase";
@@ -968,19 +972,21 @@ export default function App() {
 
   if (!isReady || !initialRoute) {
     return (
-      <View style={styles.loadingContainer}>
-        <Image
-          source={require("./assets/routex-logo-blue.png")}
-          style={styles.logo}
-          resizeMode="contain"
-        />
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <View style={styles.loadingContainer}>
+          <Image
+            source={require("./assets/routex-logo-blue.png")}
+            style={styles.logo}
+            resizeMode="contain"
+          />
 
-        <ActivityIndicator
-          size="large"
-          color="#06B6D4"
-          style={styles.loader}
-        />
-      </View>
+          <ActivityIndicator
+            size="large"
+            color="#06B6D4"
+            style={styles.loader}
+          />
+        </View>
+      </GestureHandlerRootView>
     );
   }
 
@@ -989,84 +995,85 @@ export default function App() {
   // =====================================
 
   return (
-    <SafeAreaProvider>
-      <NavigationContainer
-        ref={navigationRef}
-        onReady={() => {
-          // OPEN RESET PASSWORD AFTER NAVIGATION IS READY
-          if (pendingRecoveryRef.current) {
-            pendingRecoveryRef.current = false;
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <NavigationContainer
+          ref={navigationRef}
+          onReady={() => {
+            // OPEN RESET PASSWORD AFTER NAVIGATION IS READY
+            if (pendingRecoveryRef.current) {
+              pendingRecoveryRef.current = false;
 
-            navigationRef.navigate("ResetPassword");
-          }
-        }}
-      >
-        <Stack.Navigator
-          initialRouteName={initialRoute}
-          screenOptions={{
-            headerShown: false,
-            animation: "slide_from_right",
+              navigationRef.navigate("ResetPassword");
+            }
           }}
         >
-          {/* AUTH */}
-          <Stack.Screen
-            name="Login"
-            component={LoginScreen}
-          />
+          <Stack.Navigator
+            initialRouteName={initialRoute}
+            screenOptions={{
+              headerShown: false,
+              animation: "slide_from_right",
+            }}
+          >
+            {/* AUTH */}
+            <Stack.Screen
+              name="Login"
+              component={LoginScreen}
+            />
 
-          <Stack.Screen
-            name="Signup"
-            component={SignupScreen}
-          />
+            <Stack.Screen
+              name="Signup"
+              component={SignupScreen}
+            />
 
-          {/* PASSWORD RECOVERY */}
-          <Stack.Screen
-            name="ResetPassword"
-            component={ResetPasswordScreen}
-          />
+            {/* PASSWORD RECOVERY */}
+            <Stack.Screen
+              name="ResetPassword"
+              component={ResetPasswordScreen}
+            />
 
-          {/* MAIN TABS */}
-          <Stack.Screen
-            name="MainTabs"
-            component={BottomTabs}
-          />
+            {/* MAIN TABS */}
+            <Stack.Screen
+              name="MainTabs"
+              component={BottomTabs}
+            />
 
-          {/* OPERATOR */}
-          <Stack.Screen
-            name="OperatorDocking"
-            component={OperatorDockingScreen}
-          />
+            {/* OPERATOR */}
+            <Stack.Screen
+              name="OperatorDocking"
+              component={OperatorDockingScreen}
+            />
 
-          <Stack.Screen
-            name="TripManagement"
-            component={TripManagementScreen}
-          />
+            <Stack.Screen
+              name="TripManagement"
+              component={TripManagementScreen}
+            />
 
-          {/* BUS MANAGEMENT */}
-          <Stack.Screen
-            name="BusManagement"
-            component={BusManagementScreen}
-          />
+            {/* BUS MANAGEMENT */}
+            <Stack.Screen
+              name="BusManagement"
+              component={BusManagementScreen}
+            />
 
-          <Stack.Screen
-            name="OperatorGCash"
-            component={OperatorGCashScreen}
-          />
+            <Stack.Screen
+              name="OperatorGCash"
+              component={OperatorGCashScreen}
+            />
 
-          <Stack.Screen
-            name="OperatorTicketScanner"
-            component={OperatorTicketScannerScreen}
-          />
+            <Stack.Screen
+              name="OperatorTicketScanner"
+              component={OperatorTicketScannerScreen}
+            />
 
-          {/* TRACKING */}
-          <Stack.Screen
-            name="Tracking"
-            component={TrackingScreen}
-          />
-
-        </Stack.Navigator>
-      </NavigationContainer>
-    </SafeAreaProvider>
+            {/* TRACKING */}
+            <Stack.Screen
+              name="Tracking"
+              component={TrackingScreen}
+            />
+          </Stack.Navigator>
+        </NavigationContainer>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
 

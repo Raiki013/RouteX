@@ -602,19 +602,22 @@ const openTicket = (bookingId) => {
       <StatusBar barStyle="dark-content" backgroundColor={C.background} />
 
       <View style={styles.screenRoot}>
-        <ScrollView
-          style={styles.container}
-          contentContainerStyle={styles.content}
-          showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              colors={[C.blue]}
-              tintColor={C.blue}
-            />
-          }
-        >
+            <ScrollView
+              style={styles.container}
+              contentContainerStyle={styles.content}
+              showsVerticalScrollIndicator={false}
+              nestedScrollEnabled={true}
+              directionalLockEnabled={true}
+              disableScrollViewPanResponder={true}
+              refreshControl={
+                <RefreshControl
+                  refreshing={refreshing}
+                  onRefresh={onRefresh}
+                  colors={[C.blue]}
+                  tintColor={C.blue}
+                />
+              }
+            >
           {/* HEADER */}
 
           <View style={styles.header}>

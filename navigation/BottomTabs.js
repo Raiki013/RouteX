@@ -30,6 +30,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { supabase } from "../config/supabase";
 import AppHeader from "../components/AppHeader";
+import RouteXAIButton from "../components/RouteXAIButton";
 
 // ==========================================
 // SCREENS
@@ -110,7 +111,27 @@ const withTimeout = (promise, timeout = 15000) => {
 };
 
 // ==========================================
+// HOME SCREEN WITH ROUTEX AI
+// ==========================================
+
+  function HomeScreenWithAI(props) {
+  return (
+    <View
+      style={{
+        flex: 1,
+        position: "relative",
+      }}
+    >
+      <HomeScreen {...props} />
+
+      <RouteXAIButton />
+    </View>
+  );
+}
+
+// ==========================================
 // BOOKING STACK
+// NO AI BUTTON ON BOOKING SCREENS
 // ==========================================
 
 function BookingStack() {
@@ -152,6 +173,7 @@ function BookingStack() {
 
 // ==========================================
 // NOTIFICATIONS STACK
+// NO AI BUTTON ON NOTIFICATIONS
 // ==========================================
 
 function NotificationsStack() {
@@ -219,7 +241,9 @@ function OperatorStack() {
 
 const getTabIcon = (routeName, focused) => {
   const icons = {
-    Home: focused ? "home" : "home-outline",
+    Home: focused
+      ? "home"
+      : "home-outline",
 
     Notifications: focused
       ? "notifications"
@@ -407,26 +431,26 @@ function MainTabNavigator({ userLevel }) {
         screenOptions={tabOptions}
       >
         <Tab.Screen
-  name="Dashboard"
-  component={CashierStack}
-  options={({ route }) => {
-    const focusedRouteName =
-      getFocusedRouteNameFromRoute(route);
+          name="Dashboard"
+          component={CashierStack}
+          options={({ route }) => {
+            const focusedRouteName =
+              getFocusedRouteNameFromRoute(route);
 
-    const hideTabBar = [
-      "CashierPayment",
-      "CashierPaymentScreen",
-      "Payment",
-      "Ticket",
-    ].includes(focusedRouteName);
+            const hideTabBar = [
+              "CashierPayment",
+              "CashierPaymentScreen",
+              "Payment",
+              "Ticket",
+            ].includes(focusedRouteName);
 
-    return {
-      tabBarStyle: hideTabBar
-        ? { display: "none" }
-        : sharedScreenOptions.tabBarStyle,
-    };
-  }}
-/>
+            return {
+              tabBarStyle: hideTabBar
+                ? { display: "none" }
+                : sharedScreenOptions.tabBarStyle,
+            };
+          }}
+        />
 
         <Tab.Screen
           name="Profile"
@@ -444,21 +468,29 @@ function MainTabNavigator({ userLevel }) {
     <Tab.Navigator
       screenOptions={tabOptions}
     >
+      {/* HOME */}
       <Tab.Screen
         name="Home"
-        component={HomeScreen}
+        component={
+          isPassenger
+            ? HomeScreenWithAI
+            : HomeScreen
+        }
       />
 
+      {/* NOTIFICATIONS */}
       <Tab.Screen
         name="Notifications"
         component={NotificationsStack}
       />
 
+      {/* LIVE TRACKING */}
       <Tab.Screen
         name="Live Tracking"
         component={TrackingScreen}
       />
 
+      {/* OPERATOR TRIPS */}
       {isOperator && (
         <Tab.Screen
           name="Trip Management"
@@ -466,6 +498,7 @@ function MainTabNavigator({ userLevel }) {
         />
       )}
 
+      {/* PASSENGER BOOKING */}
       {isPassenger && (
         <Tab.Screen
           name="Booking"
@@ -480,6 +513,7 @@ function MainTabNavigator({ userLevel }) {
         />
       )}
 
+      {/* PROFILE */}
       <Tab.Screen
         name="Profile"
         component={ProfileScreen}

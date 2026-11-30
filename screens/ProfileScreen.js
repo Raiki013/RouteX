@@ -13,6 +13,9 @@ import {
   Modal,
   ActivityIndicator,
   Image,
+  TextInput,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
 
 import { Ionicons } from "@expo/vector-icons";
@@ -53,6 +56,12 @@ export default function ProfileScreen({ navigation }) {
 
   const [modalVisible, setModalVisible] = useState(false);
 
+  // EDIT PROFILE
+  const [editModalVisible, setEditModalVisible] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [editFullName, setEditFullName] = useState("");
+  const [editPhone, setEditPhone] = useState("");
+
   const [modalContent, setModalContent] = useState({
     title: "",
     body: "",
@@ -87,6 +96,7 @@ export default function ProfileScreen({ navigation }) {
           id,
           full_name,
           email,
+          phone,
           user_level,
           avatar_url,
           notifications_enabled,
@@ -111,6 +121,7 @@ export default function ProfileScreen({ navigation }) {
         userLevel: profile?.user_level || "user",
 
         phone:
+          profile?.phone ||
           authUser.phone ||
           authUser.user_metadata?.phone ||
           "—",
@@ -142,6 +153,130 @@ export default function ProfileScreen({ navigation }) {
       loadUser();
     }, [loadUser])
   );
+
+  // =====================================
+  // OPEN EDIT PROFILE
+  // =====================================
+
+  const openEditProfile = () => {
+    if (!user) return;
+
+    setEditFullName(user.fullName === "User" ? "" : user.fullName);
+    setEditPhone(user.phone === "—" ? "" : user.phone);
+
+    setEditModalVisible(true);
+  };
+
+  // =====================================
+  // SAVE EDITED PROFILE
+  // =====================================
+
+  const handleSaveProfile = async () => {
+    if (!user?.id) {
+      Alert.alert(
+        "Error",
+        "Your account information could not be found."
+      );
+      return;
+    }
+
+    const fullName = editFullName.trim();
+    const phone = editPhone.trim();
+
+    if (!fullName) {
+      Alert.alert(
+        "Missing Information",
+        "Please enter your full name."
+      );
+      return;
+    }
+
+    if (fullName.length < 2) {
+      Alert.alert(
+        "Invalid Name",
+        "Your name must contain at least 2 characters."
+      );
+      return;
+    }
+
+    if (!phone) {
+      Alert.alert(
+        "Missing Information",
+        "Please enter your phone number."
+      );
+      return;
+    }
+
+    const phoneRegex = /^[0-9+\-\s()]{7,20}$/;
+
+    if (!phoneRegex.test(phone)) {
+      Alert.alert(
+        "Invalid Phone Number",
+        "Please enter a valid phone number."
+      );
+      return;
+    }
+
+    try {
+      setSavingProfile(true);
+
+      // Update the public profiles table first.
+      const { error: profileError } = await supabase
+        .from("profiles")
+        .update({
+          full_name: fullName,
+          phone: phone,
+        })
+        .eq("id", user.id);
+
+      if (profileError) throw profileError;
+
+      // Synchronize Supabase Auth user metadata.
+      // The profiles table remains the source of truth
+      // for the displayed profile information.
+      const { error: authUpdateError } =
+        await supabase.auth.updateUser({
+          data: {
+            full_name: fullName,
+            phone: phone,
+          },
+        });
+
+      if (authUpdateError) {
+        console.log(
+          "AUTH METADATA UPDATE WARNING:",
+          authUpdateError.message
+        );
+      }
+
+      // Update the local profile immediately.
+      setUser((previous) => ({
+        ...previous,
+        fullName,
+        phone,
+      }));
+
+      setEditModalVisible(false);
+
+      Alert.alert(
+        "Profile Updated",
+        "Your profile information has been successfully updated."
+      );
+    } catch (error) {
+      console.log(
+        "PROFILE UPDATE ERROR:",
+        error.message
+      );
+
+      Alert.alert(
+        "Update Failed",
+        error.message ||
+          "Unable to update your profile. Please try again."
+      );
+    } finally {
+      setSavingProfile(false);
+    }
+  };
 
   // =====================================
   // SAVE USER PREFERENCE
@@ -520,6 +655,7 @@ export default function ProfileScreen({ navigation }) {
                 await supabase.auth.signOut({
                   scope: "local",
                 });
+
               if (error) throw error;
 
               setUser(null);
@@ -727,6 +863,24 @@ export default function ProfileScreen({ navigation }) {
                 {getUserRole()}
               </Text>
             </NeuView>
+
+            {/* EDIT PROFILE BUTTON */}
+
+            <TouchableOpacity
+              style={styles.editProfileButton}
+              onPress={openEditProfile}
+              activeOpacity={0.85}
+            >
+              <Ionicons
+                name="create-outline"
+                size={17}
+                color={C.white}
+              />
+
+              <Text style={styles.editProfileButtonText}>
+                Edit Profile
+              </Text>
+            </TouchableOpacity>
 
             <View style={styles.photoActions}>
               <NeuTouchable
@@ -947,7 +1101,155 @@ export default function ProfileScreen({ navigation }) {
         </View>
       </ScrollView>
 
-      {/* TERMS / PRIVACY MODAL */}
+      {/* =====================================
+          EDIT PROFILE MODAL
+      ===================================== */}
+
+      <Modal
+        visible={editModalVisible}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => {
+          if (!savingProfile) {
+            setEditModalVisible(false);
+          }
+        }}
+      >
+        <KeyboardAvoidingView
+          style={styles.modalOverlay}
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+        >
+          <NeuView style={styles.editModalBox}>
+            <View style={styles.editModalContent}>
+              <View style={styles.modalHeader}>
+                <NeuView small style={styles.modalIcon}>
+                  <Ionicons
+                    name="person-circle-outline"
+                    size={24}
+                    color={C.blue}
+                  />
+                </NeuView>
+
+                <View style={styles.editHeaderText}>
+                  <Text style={styles.modalTitle}>
+                    Edit Profile
+                  </Text>
+
+                  <Text style={styles.editSubtitle}>
+                    Update your personal information
+                  </Text>
+                </View>
+              </View>
+
+              {/* FULL NAME */}
+
+              <Text style={styles.editLabel}>
+                Full Name
+              </Text>
+
+              <NeuView inset style={styles.editInputContainer}>
+                <Ionicons
+                  name="person-outline"
+                  size={19}
+                  color={C.blue}
+                />
+
+                <TextInput
+                  style={styles.editInput}
+                  placeholder="Enter your full name"
+                  placeholderTextColor={C.muted}
+                  value={editFullName}
+                  onChangeText={setEditFullName}
+                  autoCapitalize="words"
+                  autoCorrect={false}
+                  editable={!savingProfile}
+                  maxLength={100}
+                  returnKeyType="next"
+                />
+              </NeuView>
+
+              {/* PHONE NUMBER */}
+
+              <Text style={styles.editLabel}>
+                Phone Number
+              </Text>
+
+              <NeuView inset style={styles.editInputContainer}>
+                <Ionicons
+                  name="call-outline"
+                  size={19}
+                  color={C.blue}
+                />
+
+                <TextInput
+                  style={styles.editInput}
+                  placeholder="Enter your phone number"
+                  placeholderTextColor={C.muted}
+                  value={editPhone}
+                  onChangeText={setEditPhone}
+                  keyboardType="phone-pad"
+                  editable={!savingProfile}
+                  maxLength={20}
+                  returnKeyType="done"
+                />
+              </NeuView>
+
+              <Text style={styles.editHelperText}>
+                Make sure your contact information is correct.
+              </Text>
+
+              {/* BUTTONS */}
+
+              <View style={styles.editActions}>
+                <TouchableOpacity
+                  style={styles.cancelEditButton}
+                  onPress={() => setEditModalVisible(false)}
+                  disabled={savingProfile}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.cancelEditText}>
+                    Cancel
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[
+                    styles.saveEditButton,
+                    savingProfile && styles.disabledButton,
+                  ]}
+                  onPress={handleSaveProfile}
+                  disabled={savingProfile}
+                  activeOpacity={0.85}
+                >
+                  {savingProfile ? (
+                    <ActivityIndicator
+                      color={C.white}
+                      size="small"
+                    />
+                  ) : (
+                    <>
+                      <Ionicons
+                        name="checkmark-circle-outline"
+                        size={18}
+                        color={C.white}
+                      />
+
+                      <Text style={styles.saveEditText}>
+                        Save Changes
+                      </Text>
+                    </>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </View>
+          </NeuView>
+        </KeyboardAvoidingView>
+      </Modal>
+
+      {/* =====================================
+          TERMS / PRIVACY MODAL
+      ===================================== */}
 
       <Modal
         visible={modalVisible}
@@ -1286,6 +1588,28 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
 
+  // ---------- EDIT PROFILE BUTTON ----------
+
+  editProfileButton: {
+    marginTop: 18,
+    backgroundColor: C.blue,
+    borderRadius: 14,
+    paddingHorizontal: 22,
+    paddingVertical: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    minWidth: 155,
+    ...blueGlow,
+  },
+
+  editProfileButtonText: {
+    color: C.white,
+    fontWeight: "900",
+    fontSize: 12,
+    marginLeft: 8,
+  },
+
   photoActions: {
     flexDirection: "row",
     alignItems: "center",
@@ -1445,7 +1769,7 @@ const styles = StyleSheet.create({
     marginTop: 5,
   },
 
-  // ---------- MODAL ----------
+  // ---------- MODALS ----------
 
   modalOverlay: {
     flex: 1,
@@ -1518,5 +1842,103 @@ const styles = StyleSheet.create({
     color: C.white,
     fontWeight: "900",
     fontSize: 14,
+  },
+
+  // ---------- EDIT PROFILE MODAL ----------
+
+  editModalBox: {
+    width: "100%",
+    maxWidth: 400,
+    borderRadius: 26,
+  },
+
+  editModalContent: {
+    padding: 22,
+  },
+
+  editHeaderText: {
+    flex: 1,
+  },
+
+  editSubtitle: {
+    color: C.textSecondary,
+    fontSize: 11,
+    marginTop: 4,
+  },
+
+  editLabel: {
+    color: C.text,
+    fontSize: 12,
+    fontWeight: "900",
+    marginBottom: 9,
+    marginTop: 12,
+  },
+
+  editInputContainer: {
+    minHeight: 54,
+    borderRadius: 15,
+    paddingHorizontal: 15,
+    flexDirection: "row",
+    alignItems: "center",
+  },
+
+  editInput: {
+    flex: 1,
+    marginLeft: 12,
+    color: C.text,
+    fontSize: 13,
+    fontWeight: "600",
+    paddingVertical: 13,
+  },
+
+  editHelperText: {
+    color: C.textSecondary,
+    fontSize: 10,
+    lineHeight: 16,
+    marginTop: 12,
+  },
+
+  editActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginTop: 25,
+  },
+
+  cancelEditButton: {
+    flex: 1,
+    backgroundColor: C.paleBlue,
+    borderRadius: 14,
+    paddingVertical: 15,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  cancelEditText: {
+    color: C.textSecondary,
+    fontWeight: "900",
+    fontSize: 12,
+  },
+
+  saveEditButton: {
+    flex: 1.5,
+    backgroundColor: C.blue,
+    borderRadius: 14,
+    paddingVertical: 15,
+    alignItems: "center",
+    justifyContent: "center",
+    flexDirection: "row",
+    ...blueGlow,
+  },
+
+  saveEditText: {
+    color: C.white,
+    fontWeight: "900",
+    fontSize: 12,
+    marginLeft: 7,
+  },
+
+  disabledButton: {
+    opacity: 0.65,
   },
 });
